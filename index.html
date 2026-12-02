@@ -1,0 +1,2046 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>STITCH: CLAUDIA BIRTHDAY</title>
+    <!-- Three.js pentru grafică 3D-cartoon -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0b132b;
+            font-family: 'Fredoka', sans-serif;
+            touch-action: none;
+        }
+
+        #game-canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        /* Strat pentru efecte plutitoare 2D (damage, monede) */
+        #floating-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 15;
+            overflow: hidden;
+        }
+
+        .dmg-float {
+            position: absolute;
+            font-weight: 700;
+            font-size: 18px;
+            text-shadow: 0 2px 4px #000;
+            animation: floatUp 0.9s ease-out forwards;
+            transform: translate(-50%, -50%);
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translate(-50%, -50%) scale(0.85); }
+            35% { transform: translate(-50%, -95%) scale(1.2); }
+            100% { opacity: 0; transform: translate(-50%, -150%) scale(0.95); }
+        }
+
+        /* HUD Superior */
+        #hud-top {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            z-index: 20;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            gap: 8px;
+        }
+
+        .hud-card {
+            background: rgba(14, 23, 48, 0.85);
+            backdrop-filter: blur(8px);
+            border: 2px solid rgba(76, 201, 240, 0.5);
+            border-radius: 16px;
+            padding: 8px 12px;
+            color: #fff;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+        }
+
+        #player-stats {
+            min-width: 215px;
+            max-width: 275px;
+            flex: 1;
+        }
+
+        .char-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #4cc9f0;
+            margin-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .coins-badge {
+            background: rgba(255, 209, 102, 0.2);
+            border: 1px solid #ffd166;
+            color: #ffd166;
+            padding: 2px 8px;
+            border-radius: 99px;
+            font-size: 12px;
+        }
+
+        .bar-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 5px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .bar-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .bar-label {
+            width: 24px;
+        }
+
+        .bar-bg {
+            flex: 1;
+            height: 14px;
+            background: rgba(255, 255, 255, 0.14);
+            border-radius: 99px;
+            overflow: hidden;
+            position: relative;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+        }
+
+        .bar-fill {
+            height: 100%;
+            width: 100%;
+            border-radius: 99px;
+            transition: width 0.15s ease-out;
+        }
+
+        #hp-fill {
+            background: linear-gradient(90deg, #ff2a5f, #ff758f);
+        }
+
+        #en-fill {
+            background: linear-gradient(90deg, #00b4d8, #48cae4);
+        }
+
+        .bar-text {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            text-shadow: 1px 1px 2px #000;
+        }
+
+        #level-info {
+            text-align: center;
+            min-width: 190px;
+            flex: 1.15;
+        }
+
+        #level-title {
+            font-size: 15px;
+            color: #ffd166;
+            font-weight: 700;
+        }
+
+        #wave-info {
+            font-size: 12px;
+            color: #e0fbfc;
+            margin-top: 2px;
+        }
+
+        #top-actions {
+            pointer-events: auto;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+
+        .top-btn {
+            background: rgba(14, 23, 48, 0.9);
+            border: 2px solid #4cc9f0;
+            color: #fff;
+            border-radius: 14px;
+            padding: 8px 12px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            transition: transform 0.1s;
+        }
+
+        .top-btn:active {
+            transform: scale(0.92);
+        }
+
+        #btn-upgrade-open {
+            border-color: #06d6a0;
+            color: #06d6a0;
+        }
+
+        #btn-levels-open {
+            border-color: #ffd166;
+            color: #ffd166;
+        }
+
+        /* Bara de viață Boss */
+        #boss-hud {
+            position: absolute;
+            top: 82px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(440px, 72vw);
+            z-index: 20;
+            display: none;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        #boss-name {
+            color: #ff4d6d;
+            font-size: 14px;
+            font-weight: 700;
+            text-shadow: 0 2px 5px #000;
+            margin-bottom: 4px;
+            letter-spacing: 0.5px;
+        }
+
+        #boss-bar-bg {
+            width: 100%;
+            height: 16px;
+            background: rgba(20, 8, 14, 0.88);
+            border: 2px solid #ff4d6d;
+            border-radius: 99px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(255, 77, 109, 0.4);
+        }
+
+        #boss-bar-fill {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #c9184a, #ff758f);
+            transition: width 0.15s ease;
+        }
+
+        /* Joystick Virtual Stânga-Jos */
+        #joystick-zone {
+            position: absolute;
+            bottom: 20px;
+            left: 22px;
+            width: 142px;
+            height: 142px;
+            z-index: 25;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(76, 201, 240, 0.18) 0%, rgba(14, 23, 48, 0.6) 100%);
+            border: 3px solid rgba(76, 201, 240, 0.6);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #joystick-knob {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #90e0ef, #0077b6);
+            border: 3px solid #ffffff;
+            box-shadow: 0 4px 15px rgba(0, 180, 216, 0.75);
+            position: absolute;
+            pointer-events: none;
+            transform: translate(0px, 0px);
+        }
+
+        /* Cele 3 Butoane de Luptă Dreapta-Jos: LOVIRE, TRAGERE, PUTERE */
+        #action-buttons {
+            position: absolute;
+            bottom: 18px;
+            right: 20px;
+            z-index: 25;
+            width: 245px;
+            height: 195px;
+        }
+
+        .action-btn {
+            position: absolute;
+            border-radius: 50%;
+            border: 3px solid rgba(255, 255, 255, 0.9);
+            color: #fff;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+            transition: transform 0.08s, filter 0.1s;
+        }
+
+        .action-btn:active {
+            transform: scale(0.9);
+            filter: brightness(1.25);
+        }
+
+        /* 1. LOVIRE (Melee) - Mare, dreapta jos */
+        #btn-lovire {
+            width: 98px;
+            height: 98px;
+            bottom: 0;
+            right: 0;
+            background: radial-gradient(circle at 30% 30%, #ff9f1c, #e71d36);
+            font-size: 13px;
+        }
+
+        /* 2. TRAGERE (Ranged) - Stânga jos față de Lovire */
+        #btn-tragere {
+            width: 84px;
+            height: 84px;
+            bottom: 14px;
+            left: 18px;
+            background: radial-gradient(circle at 30% 30%, #4cc9f0, #0077b6);
+            font-size: 12px;
+        }
+
+        /* 3. PUTERE (Special Ultimate) - Sus față de Lovire */
+        #btn-putere {
+            width: 86px;
+            height: 86px;
+            top: 0;
+            right: 24px;
+            background: radial-gradient(circle at 30% 30%, #f72585, #7209b7);
+            font-size: 12px;
+            box-shadow: 0 0 20px rgba(247, 37, 133, 0.65);
+        }
+
+        .btn-sub {
+            font-size: 10px;
+            opacity: 0.92;
+            margin-top: 2px;
+        }
+
+        /* Modale (Start, Magazin Upgrade, Selector Niveluri, Surpriză Claudia) */
+        .modal-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(8, 14, 30, 0.88);
+            backdrop-filter: blur(8px);
+            z-index: 60;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+        }
+
+        .modal-box {
+            background: linear-gradient(145deg, #162447, #1f4068);
+            border: 3px solid #4cc9f0;
+            border-radius: 24px;
+            padding: 20px;
+            max-width: 680px;
+            width: 100%;
+            max-height: 92vh;
+            overflow-y: auto;
+            color: #fff;
+            text-align: center;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.7);
+        }
+
+        .modal-title {
+            font-size: 25px;
+            color: #ffd166;
+            margin-bottom: 6px;
+            text-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
+        }
+
+        .modal-desc {
+            font-size: 13.5px;
+            color: #caf0f8;
+            margin-bottom: 14px;
+            line-height: 1.45;
+        }
+
+        .primary-btn {
+            background: linear-gradient(90deg, #00b4d8, #0077b6);
+            border: 2px solid #90e0ef;
+            color: #fff;
+            padding: 11px 22px;
+            border-radius: 16px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            margin: 5px;
+            box-shadow: 0 6px 15px rgba(0, 180, 216, 0.4);
+        }
+
+        .primary-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Grid Magazin Îmbunătățiri (Upgrades) */
+        .upgrades-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+            gap: 10px;
+            margin: 12px 0;
+            text-align: left;
+        }
+
+        .upg-card {
+            background: rgba(11, 19, 43, 0.8);
+            border: 2px solid rgba(6, 214, 160, 0.45);
+            border-radius: 16px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .upg-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #06d6a0;
+        }
+
+        .upg-stat {
+            font-size: 12px;
+            color: #e0fbfc;
+            margin: 4px 0 8px 0;
+        }
+
+        .upg-buy-btn {
+            background: linear-gradient(90deg, #06d6a0, #118ab2);
+            border: none;
+            border-radius: 10px;
+            padding: 7px 10px;
+            color: #fff;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .upg-buy-btn:disabled {
+            background: #495057;
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        /* Grid Niveluri */
+        .levels-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+            gap: 9px;
+            margin-top: 12px;
+            text-align: left;
+        }
+
+        .lvl-card {
+            background: rgba(11, 19, 43, 0.78);
+            border: 2px solid rgba(76, 201, 240, 0.4);
+            border-radius: 14px;
+            padding: 9px;
+            cursor: pointer;
+            transition: transform 0.12s, border-color 0.12s;
+        }
+
+        .lvl-card:active {
+            transform: scale(0.96);
+        }
+
+        .lvl-card.active-lvl {
+            border-color: #06d6a0;
+            background: rgba(6, 214, 160, 0.18);
+        }
+
+        .lvl-num {
+            font-size: 11px;
+            color: #ffd166;
+            font-weight: 700;
+        }
+
+        .lvl-name {
+            font-size: 13px;
+            font-weight: 700;
+            margin: 2px 0;
+        }
+
+        .lvl-meta {
+            font-size: 11px;
+            color: #90e0ef;
+        }
+
+        /* Banner Surpriză Aniversară Claudia */
+        #birthday-banner {
+            display: none;
+            position: absolute;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(560px, 92vw);
+            background: linear-gradient(135deg, rgba(114, 9, 183, 0.92), rgba(247, 37, 133, 0.92));
+            border: 3px solid #ffd166;
+            border-radius: 22px;
+            padding: 16px 20px;
+            color: #fff;
+            text-align: center;
+            z-index: 45;
+            box-shadow: 0 12px 35px rgba(247, 37, 133, 0.6);
+        }
+
+        #birthday-banner h2 {
+            font-size: 22px;
+            color: #ffd166;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+            margin-bottom: 6px;
+        }
+
+        #birthday-banner p {
+            font-size: 14px;
+            line-height: 1.4;
+            margin-bottom: 10px;
+        }
+
+        /* Avertisment rotire ecran pe mobil portret */
+        #rotate-warning {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #0b132b;
+            color: #4cc9f0;
+            z-index: 100;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 24px;
+        }
+
+        @media screen and (orientation: portrait) and (max-width: 768px) {
+            #rotate-warning {
+                display: flex;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Avertisment orientare Landscape pentru telefon -->
+    <div id="rotate-warning">
+        <div style="font-size: 52px; margin-bottom: 12px;">📱🔄</div>
+        <h2>Întoarce telefonul pe orizontală (Landscape)</h2>
+        <p style="color: #caf0f8; margin-top: 8px; font-size: 14px;">
+            <b>STITCH: CLAUDIA BIRTHDAY</b> este creat pentru ecran lat cu Joystick în stânga și butoanele LOVIRE, TRAGERE și PUTERE în dreapta.
+        </p>
+    </div>
+
+    <!-- Canvas 3D Three.js -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Strat efecte 2D -->
+    <div id="floating-layer"></div>
+
+    <!-- HUD Superior -->
+    <div id="hud-top">
+        <div class="hud-card" id="player-stats">
+            <div class="char-title">
+                <span>🐾 STITCH (626)</span>
+                <span class="coins-badge" id="coins-txt">💎 0</span>
+            </div>
+            <div class="bar-row">
+                <span class="bar-label" style="color:#ff758f;">HP</span>
+                <div class="bar-bg">
+                    <div class="bar-fill" id="hp-fill"></div>
+                    <div class="bar-text" id="hp-text">250 / 250</div>
+                </div>
+            </div>
+            <div class="bar-row">
+                <span class="bar-label" style="color:#48cae4;">EN</span>
+                <div class="bar-bg">
+                    <div class="bar-fill" id="en-fill"></div>
+                    <div class="bar-text" id="en-text">100 / 100</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="hud-card" id="level-info">
+            <div id="level-title">Nivel 1: Plaja din Kauai</div>
+            <div id="wave-info">Valul 1 / 4 • Inamici: 5</div>
+        </div>
+
+        <div id="top-actions">
+            <button class="top-btn" id="btn-upgrade-open">⬆️ UPGRADE</button>
+            <button class="top-btn" id="btn-levels-open">🗺️ NIVELURI</button>
+            <button class="top-btn" id="btn-sound">🔊</button>
+        </div>
+    </div>
+
+    <!-- HUD Boss -->
+    <div id="boss-hud">
+        <div id="boss-name">BOSS: Robot Cercetaș Gantu</div>
+        <div id="boss-bar-bg">
+            <div id="boss-bar-fill"></div>
+        </div>
+    </div>
+
+    <!-- Joystick Virtual Stânga-Jos -->
+    <div id="joystick-zone">
+        <div id="joystick-knob"></div>
+    </div>
+
+    <!-- Cele 3 Butoane de Luptă Dreapta-Jos -->
+    <div id="action-buttons">
+        <button class="action-btn" id="btn-putere">
+            <span>⚡ PUTERE</span>
+            <span class="btn-sub">-45 EN</span>
+        </button>
+        <button class="action-btn" id="btn-tragere">
+            <span>🔫 TRAGERE</span>
+            <span class="btn-sub">-15 EN</span>
+        </button>
+        <button class="action-btn" id="btn-lovire">
+            <span>🐾 LOVIRE</span>
+            <span class="btn-sub">APROAPE</span>
+        </button>
+    </div>
+
+    <!-- Banner Surpriză Aniversară Nivelul 10 -->
+    <div id="birthday-banner">
+        <h2>🎂 LA MULȚI ANI, CLAUDIA! 🎉</h2>
+        <p>
+            Stitch a învins toate forțele galactice special pentru ziua ta de naștere! 
+            Îți dorim o zi plină de bucurie, aventuri frumoase și zâmbete alături de cei dragi! 💙🐾✨
+        </p>
+        <button class="primary-btn" id="btn-replay-celebration" style="background: linear-gradient(90deg, #ff9e00, #ff0054); border-color: #ffd166;">
+            🎆 REPETĂ ARTIFICIILE
+        </button>
+        <button class="primary-btn" id="btn-restart-all">🔄 JOACĂ DIN NOU</button>
+    </div>
+
+    <!-- Modal Principal (Start / Upgrade / Niveluri) -->
+    <div class="modal-overlay" id="main-modal">
+        <div class="modal-box">
+            <div class="modal-title" id="modal-heading">🎂 STITCH: CLAUDIA BIRTHDAY 🐾</div>
+            <div class="modal-desc" id="modal-subtext">
+                O aventură 3D specială în <b>10 niveluri</b> creată cadou pentru ziua surorii mele, <b>Claudia</b>!<br>
+                Folosește <b>Joystick-ul</b> din stânga pentru deplasare 360°, iar în dreapta ai <b>LOVIRE</b>, <b>TRAGERE</b> și <b>PUTERE</b>. Strânge cristale 💎 pentru upgrade-uri!
+            </div>
+
+            <div id="modal-nav-btns">
+                <button class="primary-btn" id="btn-play-resume">▶️ JOACĂ ACUM</button>
+                <button class="primary-btn" id="btn-tab-upgrades" style="background: linear-gradient(90deg, #06d6a0, #118ab2); border-color: #80ffdb;">⬆️ ÎMBUNĂTĂȚIRI</button>
+                <button class="primary-btn" id="btn-tab-levels" style="background: linear-gradient(90deg, #f77f00, #d62828); border-color: #fcbf49;">🗺️ NIVELURI (1-10)</button>
+            </div>
+
+            <!-- Secțiune Upgrade-uri -->
+            <div id="upgrades-section" style="display: none;">
+                <div style="margin-top: 10px; color: #ffd166; font-weight: 700;">
+                    Cristale disponibile: <span id="modal-coins-display">💎 0</span>
+                </div>
+                <div class="upgrades-grid" id="upgrades-grid"></div>
+            </div>
+
+            <!-- Secțiune Selector Niveluri -->
+            <div class="levels-grid" id="levels-grid" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. CONFIGURAȚIA CELOR 10 NIVELURI (1h - 2h30m)
+        // ==========================================
+        const LEVELS_DATA = [
+            {
+                level: 1,
+                name: "Plaja din Kauai",
+                skyColor: 0x4cc9f0,
+                fogColor: 0x90e0ef,
+                groundColor: 0xf4d35e,
+                accentColor: 0x2ec4b6,
+                waves: 4,
+                enemiesPerWave: 5,
+                enemyHp: 80,
+                enemyDmg: 8,
+                bossName: "Robot Cercetaș Gantu",
+                bossHp: 500
+            },
+            {
+                level: 2,
+                name: "Pădurea Tropicală",
+                skyColor: 0x2b9348,
+                fogColor: 0x55a630,
+                groundColor: 0x386641,
+                accentColor: 0xaacc00,
+                waves: 5,
+                enemiesPerWave: 6,
+                enemyHp: 110,
+                enemyDmg: 11,
+                bossName: "Experimentul 221 (Sparky)",
+                bossHp: 750
+            },
+            {
+                level: 3,
+                name: "Orașul Kokaua",
+                skyColor: 0xf8961e,
+                fogColor: 0xf9c74f,
+                groundColor: 0x6c757d,
+                accentColor: 0xf94144,
+                waves: 5,
+                enemiesPerWave: 7,
+                enemyHp: 145,
+                enemyDmg: 14,
+                bossName: "Experimentul 625 (Reuben)",
+                bossHp: 1000
+            },
+            {
+                level: 4,
+                name: "Vulcanul Activ",
+                skyColor: 0x9b2226,
+                fogColor: 0xae2012,
+                groundColor: 0x2b2d42,
+                accentColor: 0xff5400,
+                waves: 6,
+                enemiesPerWave: 8,
+                enemyHp: 185,
+                enemyDmg: 17,
+                bossName: "Experimentul 601 (Kixx)",
+                bossHp: 1350
+            },
+            {
+                level: 5,
+                name: "Baza Submarină",
+                skyColor: 0x023e8a,
+                fogColor: 0x0077b6,
+                groundColor: 0x03045e,
+                accentColor: 0x00f5d4,
+                waves: 6,
+                enemiesPerWave: 9,
+                enemyHp: 230,
+                enemyDmg: 20,
+                bossName: "Căpitanul Gantu",
+                bossHp: 1750
+            },
+            {
+                level: 6,
+                name: "Nava Spațială a Federației",
+                skyColor: 0x3c096c,
+                fogColor: 0x5a189a,
+                groundColor: 0xadb5bd,
+                accentColor: 0x7209b7,
+                waves: 7,
+                enemiesPerWave: 10,
+                enemyHp: 280,
+                enemyDmg: 24,
+                bossName: "Garda de Elită Pleakley-Bot",
+                bossHp: 2200
+            },
+            {
+                level: 7,
+                name: "Laboratorul Dr. Jumba",
+                skyColor: 0x480ca8,
+                fogColor: 0x3f37c9,
+                groundColor: 0x240046,
+                accentColor: 0x00bbf9,
+                waves: 7,
+                enemiesPerWave: 11,
+                enemyHp: 335,
+                enemyDmg: 28,
+                bossName: "Mecha-Jumba Mk.II",
+                bossHp: 2750
+            },
+            {
+                level: 8,
+                name: "Centura de Asteroizi",
+                skyColor: 0x10002b,
+                fogColor: 0x240046,
+                groundColor: 0x495057,
+                accentColor: 0xf72585,
+                waves: 8,
+                enemiesPerWave: 12,
+                enemyHp: 395,
+                enemyDmg: 32,
+                bossName: "Experimentul 627",
+                bossHp: 3400
+            },
+            {
+                level: 9,
+                name: "Fortăreața Dr. Hämsterviel",
+                skyColor: 0x590d22,
+                fogColor: 0x800f2f,
+                groundColor: 0x2b2d42,
+                accentColor: 0xff4d6d,
+                waves: 9,
+                enemiesPerWave: 13,
+                enemyHp: 460,
+                enemyDmg: 36,
+                bossName: "Armata de Clone 626",
+                bossHp: 4200
+            },
+            {
+                level: 10,
+                name: "Sala Tronului Aniversar",
+                skyColor: 0x7209b7,
+                fogColor: 0xb5179e,
+                groundColor: 0x3d405b,
+                accentColor: 0xffd166,
+                waves: 10,
+                enemiesPerWave: 15,
+                enemyHp: 540,
+                enemyDmg: 42,
+                bossName: "Dr. Hämsterviel & Leroy (629)",
+                bossHp: 5500
+            }
+        ];
+
+        // ==========================================
+        // 2. SISTEM AUDIO PROCEDURAL (WEB AUDIO API)
+        // ==========================================
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        function ensureAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+            if (audioCtx && audioCtx.state === "suspended") {
+                audioCtx.resume();
+            }
+        }
+
+        function playTone(freq, endFreq, duration, type = "sine", vol = 0.15, delay = 0) {
+            if (!soundEnabled) return;
+            ensureAudio();
+            if (!audioCtx) return;
+
+            const now = audioCtx.currentTime + delay;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq !== freq) {
+                osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+            }
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+        }
+
+        function playSfx(kind) {
+            if (kind === "lovire") {
+                playTone(260, 90, 0.14, "triangle", 0.2);
+            } else if (kind === "tragere") {
+                playTone(880, 220, 0.16, "sawtooth", 0.14);
+            } else if (kind === "putere") {
+                playTone(140, 620, 0.35, "sawtooth", 0.22);
+                playTone(520, 80, 0.45, "square", 0.18, 0.1);
+            } else if (kind === "hit") {
+                playTone(180, 60, 0.09, "square", 0.12);
+            } else if (kind === "coin") {
+                playTone(987, 1318, 0.12, "sine", 0.12);
+            } else if (kind === "upgrade") {
+                playTone(440, 554, 0.12, "triangle", 0.16, 0);
+                playTone(554, 659, 0.12, "triangle", 0.16, 0.1);
+                playTone(659, 880, 0.2, "triangle", 0.18, 0.2);
+            } else if (kind === "birthday") {
+                // Melodia "La mulți ani" (Happy Birthday)
+                const notes = [
+                    [261.6, 0.25, 0.0], [261.6, 0.25, 0.3], [293.7, 0.5, 0.6], [261.6, 0.5, 1.15], [349.2, 0.5, 1.7], [329.6, 0.9, 2.25],
+                    [261.6, 0.25, 3.3], [261.6, 0.25, 3.6], [293.7, 0.5, 3.9], [261.6, 0.5, 4.45], [392.0, 0.5, 5.0], [349.2, 0.9, 5.55]
+                ];
+                notes.forEach(([f, dur, del]) => playTone(f, f, dur, "triangle", 0.2, del));
+            }
+        }
+
+        // ==========================================
+        // 3. INIȚIALIZARE SCENĂ 3D THREE.JS
+        // ==========================================
+        const canvas = document.getElementById("game-canvas");
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x4cc9f0);
+        scene.fog = new THREE.FogExp2(0x90e0ef, 0.01);
+
+        // Cameră Third-Person în spatele lui Stitch
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 220);
+
+        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.92);
+        hemiLight.position.set(0, 50, 0);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+        dirLight.position.set(25, 48, 25);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 1024;
+        dirLight.shadow.mapSize.height = 1024;
+        const d = 55;
+        dirLight.shadow.camera.left = -d;
+        dirLight.shadow.camera.right = d;
+        dirLight.shadow.camera.top = d;
+        dirLight.shadow.camera.bottom = -d;
+        scene.add(dirLight);
+
+        // Arena 3D
+        const arenaRadius = 48;
+        const groundGeo = new THREE.CircleGeometry(arenaRadius, 48);
+        const groundMat = new THREE.MeshToonMaterial({ color: 0xf4d35e });
+        const groundMesh = new THREE.Mesh(groundGeo, groundMat);
+        groundMesh.rotation.x = -Math.PI / 2;
+        groundMesh.receiveShadow = true;
+        scene.add(groundMesh);
+
+        const borderGeo = new THREE.RingGeometry(arenaRadius - 0.8, arenaRadius + 0.6, 48);
+        const borderMat = new THREE.MeshBasicMaterial({ color: 0x2ec4b6, side: THREE.DoubleSide });
+        const borderMesh = new THREE.Mesh(borderGeo, borderMat);
+        borderMesh.rotation.x = -Math.PI / 2;
+        borderMesh.position.y = 0.05;
+        scene.add(borderMesh);
+
+        const propsGroup = new THREE.Group();
+        scene.add(propsGroup);
+
+        function buildArenaDecor(accentHex) {
+            while (propsGroup.children.length > 0) {
+                propsGroup.remove(propsGroup.children[0]);
+            }
+            const crystalMat = new THREE.MeshToonMaterial({ color: accentHex });
+            const rockMat = new THREE.MeshToonMaterial({ color: 0x5c677d });
+
+            for (let i = 0; i < 24; i++) {
+                const angle = (i / 24) * Math.PI * 2;
+                const dist = arenaRadius + 2.5 + (i % 3) * 2.2;
+                const height = 2.8 + (i % 4) * 1.9;
+                const geo = (i % 2 === 0)
+                    ? new THREE.ConeGeometry(1.7, height, 6)
+                    : new THREE.DodecahedronGeometry(1.9, 0);
+                const mesh = new THREE.Mesh(geo, (i % 2 === 0) ? crystalMat : rockMat);
+                mesh.position.set(Math.cos(angle) * dist, height / 2, Math.sin(angle) * dist);
+                mesh.castShadow = true;
+                propsGroup.add(mesh);
+            }
+        }
+
+        // ==========================================
+        // 4. PERSONAJUL 3D STITCH (SUBIECTUL 626)
+        // ==========================================
+        function createStitchModel() {
+            const stitchGroup = new THREE.Group();
+
+            const blueMat = new THREE.MeshToonMaterial({ color: 0x1d70f5 });
+            const lightBlueMat = new THREE.MeshToonMaterial({ color: 0x64b5f6 });
+            const pinkMat = new THREE.MeshToonMaterial({ color: 0xf48fb1 });
+            const darkBlueMat = new THREE.MeshToonMaterial({ color: 0x0d3b66 });
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0a0a0a });
+            const pupilMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+            // Corp
+            const body = new THREE.Mesh(new THREE.SphereGeometry(1.05, 20, 20), blueMat);
+            body.scale.set(1.0, 1.2, 0.9);
+            body.position.y = 1.25;
+            body.castShadow = true;
+            stitchGroup.add(body);
+
+            // Burtică
+            const belly = new THREE.Mesh(new THREE.SphereGeometry(0.75, 16, 16), lightBlueMat);
+            belly.position.set(0, 1.2, 0.42);
+            stitchGroup.add(belly);
+
+            // Creastă dorsală albastru închis (vizibilă din Third-Person)
+            for (let i = 0; i < 3; i++) {
+                const spike = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.55, 6), darkBlueMat);
+                spike.position.set(0, 1.6 - i * 0.35, -0.82);
+                spike.rotation.x = -Math.PI / 2.5;
+                stitchGroup.add(spike);
+            }
+
+            // Cap
+            const head = new THREE.Mesh(new THREE.SphereGeometry(0.95, 20, 20), blueMat);
+            head.scale.set(1.12, 0.95, 1.0);
+            head.position.set(0, 2.55, 0.1);
+            head.castShadow = true;
+            stitchGroup.add(head);
+
+            // Ureche Stângă
+            const earLeftGroup = new THREE.Group();
+            const earL = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 16), blueMat);
+            earL.scale.set(0.55, 1.85, 0.22);
+            const earLInner = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 12), pinkMat);
+            earLInner.scale.set(0.45, 1.65, 0.15);
+            earLInner.position.z = 0.08;
+            earLeftGroup.add(earL, earLInner);
+            earLeftGroup.position.set(-1.15, 3.15, 0.05);
+            earLeftGroup.rotation.z = 0.48;
+            earLeftGroup.rotation.y = -0.25;
+            stitchGroup.add(earLeftGroup);
+
+            // Ureche Dreaptă
+            const earRightGroup = new THREE.Group();
+            const earR = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 16), blueMat);
+            earR.scale.set(0.55, 1.85, 0.22);
+            const earRInner = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 12), pinkMat);
+            earRInner.scale.set(0.45, 1.65, 0.15);
+            earRInner.position.z = 0.08;
+            earRightGroup.add(earR, earRInner);
+            earRightGroup.position.set(1.15, 3.15, 0.05);
+            earRightGroup.rotation.z = -0.48;
+            earRightGroup.rotation.y = 0.25;
+            stitchGroup.add(earRightGroup);
+
+            // Ochi & Nas
+            const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), eyeMat);
+            eyeL.position.set(-0.38, 2.65, 0.88);
+            const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), eyeMat);
+            eyeR.position.set(0.38, 2.65, 0.88);
+
+            const shineL = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), pupilMat);
+            shineL.position.set(-0.32, 2.72, 1.1);
+            const shineR = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), pupilMat);
+            shineR.position.set(0.44, 2.72, 1.1);
+
+            const nose = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), darkBlueMat);
+            nose.scale.set(1.2, 0.85, 0.8);
+            nose.position.set(0, 2.45, 1.02);
+
+            stitchGroup.add(eyeL, eyeR, shineL, shineR, nose);
+
+            // Brațe + Blaster Plasmă în mâna dreaptă
+            const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.95, 12), blueMat);
+            armL.position.set(-1.15, 1.35, 0.2);
+            armL.rotation.z = 0.45;
+
+            const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.95, 12), blueMat);
+            armR.position.set(1.15, 1.35, 0.2);
+            armR.rotation.z = -0.45;
+
+            const blaster = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.16, 0.22, 0.75, 10),
+                new THREE.MeshToonMaterial({ color: 0xf72585 })
+            );
+            blaster.rotation.x = Math.PI / 2;
+            blaster.position.set(1.35, 1.15, 0.65);
+
+            stitchGroup.add(armL, armR, blaster);
+
+            // Picioare
+            const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.7, 12), blueMat);
+            legL.position.set(-0.48, 0.35, 0);
+            const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.7, 12), blueMat);
+            legR.position.set(0.48, 0.35, 0);
+            stitchGroup.add(legL, legR);
+
+            // Cerc atac LOVIRE (Melee)
+            const slashGeo = new THREE.RingGeometry(1.4, 4.4, 24);
+            const slashMat = new THREE.MeshBasicMaterial({
+                color: 0xff9f1c,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.0
+            });
+            const slashMesh = new THREE.Mesh(slashGeo, slashMat);
+            slashMesh.rotation.x = -Math.PI / 2;
+            slashMesh.position.y = 0.9;
+            stitchGroup.add(slashMesh);
+
+            // Undă de șoc PUTERE (Ultimate Nova)
+            const novaGeo = new THREE.RingGeometry(0.8, 11.5, 36);
+            const novaMat = new THREE.MeshBasicMaterial({
+                color: 0xf72585,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.0
+            });
+            const novaMesh = new THREE.Mesh(novaGeo, novaMat);
+            novaMesh.rotation.x = -Math.PI / 2;
+            novaMesh.position.y = 0.4;
+            stitchGroup.add(novaMesh);
+
+            return {
+                mesh: stitchGroup,
+                earL: earLeftGroup,
+                earR: earRightGroup,
+                legL,
+                legR,
+                slashMesh,
+                novaMesh
+            };
+        }
+
+        const stitchRig = createStitchModel();
+        scene.add(stitchRig.mesh);
+
+        // ==========================================
+        // 5. TORTUL ANIVERSAR 3D PENTRU CLAUDIA
+        // ==========================================
+        const cakeGroup = new THREE.Group();
+        cakeGroup.visible = false;
+        scene.add(cakeGroup);
+
+        function buildBirthdayCake3D() {
+            while (cakeGroup.children.length > 0) cakeGroup.remove(cakeGroup.children[0]);
+
+            // Platou auriu
+            const plate = new THREE.Mesh(
+                new THREE.CylinderGeometry(5.2, 5.5, 0.4, 32),
+                new THREE.MeshToonMaterial({ color: 0xffd166 })
+            );
+            plate.position.y = 0.2;
+            cakeGroup.add(plate);
+
+            // Etaj 1 (Roz)
+            const tier1 = new THREE.Mesh(
+                new THREE.CylinderGeometry(4.2, 4.2, 2.2, 32),
+                new THREE.MeshToonMaterial({ color: 0xff758f })
+            );
+            tier1.position.y = 1.5;
+            cakeGroup.add(tier1);
+
+            // Etaj 2 (Albastru Stitch)
+            const tier2 = new THREE.Mesh(
+                new THREE.CylinderGeometry(2.9, 2.9, 1.8, 32),
+                new THREE.MeshToonMaterial({ color: 0x4cc9f0 })
+            );
+            tier2.position.y = 3.5;
+            cakeGroup.add(tier2);
+
+            // Etaj 3 (Mov festiv)
+            const tier3 = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.7, 1.7, 1.4, 32),
+                new THREE.MeshToonMaterial({ color: 0xf72585 })
+            );
+            tier3.position.y = 5.1;
+            cakeGroup.add(tier3);
+
+            // Lumânări strălucitoare
+            for (let i = 0; i < 8; i++) {
+                const ang = (i / 8) * Math.PI * 2;
+                const candle = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.12, 0.12, 1.1, 10),
+                    new THREE.MeshBasicMaterial({ color: 0xffffff })
+                );
+                candle.position.set(Math.cos(ang) * 1.1, 6.3, Math.sin(ang) * 1.1);
+                cakeGroup.add(candle);
+
+                const flame = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.22, 8, 8),
+                    new THREE.MeshBasicMaterial({ color: 0xffbe0b })
+                );
+                flame.position.set(Math.cos(ang) * 1.1, 7.0, Math.sin(ang) * 1.1);
+                cakeGroup.add(flame);
+            }
+
+            cakeGroup.position.set(0, 0, -10);
+        }
+        buildBirthdayCake3D();
+
+        // ==========================================
+        // 6. SALVARE PROGRES, MONEDE & UPGRADE-URI
+        // ==========================================
+        const DEFAULT_SAVE = {
+            unlockedLevel: 1,
+            coins: 50,
+            upgrades: {
+                hp: 1,
+                energy: 1,
+                melee: 1,
+                ranged: 1,
+                power: 1
+            }
+        };
+
+        let saveData = JSON.parse(localStorage.getItem("stitch_claudia_bday_v1") || "null") || JSON.parse(JSON.stringify(DEFAULT_SAVE));
+
+        function persistSave() {
+            localStorage.setItem("stitch_claudia_bday_v1", JSON.stringify(saveData));
+        }
+
+        let playerState = {
+            x: 0,
+            z: 0,
+            angle: 0,
+            hp: 250,
+            maxHp: 250,
+            energy: 100,
+            maxEnergy: 100,
+            speed: 15.5,
+            meleeDmg: 60,
+            rangedDmg: 45,
+            powerDmg: 180,
+            meleeCd: 0,
+            rangedCd: 0,
+            powerCd: 0,
+            slashTimer: 0,
+            novaTimer: 0
+        };
+
+        function applyUpgradesToPlayer() {
+            const u = saveData.upgrades;
+            playerState.maxHp = 250 + (u.hp - 1) * 60;
+            playerState.maxEnergy = 100 + (u.energy - 1) * 25;
+            playerState.meleeDmg = 60 + (u.melee - 1) * 25;
+            playerState.rangedDmg = 45 + (u.ranged - 1) * 20;
+            playerState.powerDmg = 180 + (u.power - 1) * 75;
+        }
+        applyUpgradesToPlayer();
+
+        let gameState = {
+            running: false,
+            celebrating: false,
+            levelIdx: Math.min(saveData.unlockedLevel - 1, LEVELS_DATA.length - 1),
+            wave: 1,
+            bossActive: false
+        };
+
+        let enemies = [];
+        let projectiles = [];
+        let pickups = [];
+        let particles = [];
+
+        // ==========================================
+        // 7. INAMICI, PROIECTILE & CRISTALE RECOMPENSĂ
+        // ==========================================
+        function spawnEnemy(x, z, hp, dmg, isBoss = false) {
+            const group = new THREE.Group();
+            const scale = isBoss ? 2.35 : 1.0;
+
+            const bodyColor = isBoss ? 0xd90429 : 0xf77f00;
+            const visorColor = isBoss ? 0xffd166 : 0x00f5d4;
+
+            const body = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.8 * scale, 1.0 * scale, 2.0 * scale, 14),
+                new THREE.MeshToonMaterial({ color: bodyColor })
+            );
+            body.position.y = 1.0 * scale;
+            body.castShadow = true;
+            group.add(body);
+
+            const head = new THREE.Mesh(
+                new THREE.SphereGeometry(0.75 * scale, 14, 14),
+                new THREE.MeshToonMaterial({ color: isBoss ? 0x8d0801 : 0xfcbf49 })
+            );
+            head.position.y = 2.3 * scale;
+            head.castShadow = true;
+            group.add(head);
+
+            const visor = new THREE.Mesh(
+                new THREE.BoxGeometry(0.95 * scale, 0.3 * scale, 0.4 * scale),
+                new THREE.MeshBasicMaterial({ color: visorColor })
+            );
+            visor.position.set(0, 2.35 * scale, 0.6 * scale);
+            group.add(visor);
+
+            const hpBg = new THREE.Mesh(
+                new THREE.PlaneGeometry(1.8 * scale, 0.25 * scale),
+                new THREE.MeshBasicMaterial({ color: 0x111111, side: THREE.DoubleSide })
+            );
+            hpBg.position.y = 3.4 * scale;
+            group.add(hpBg);
+
+            const hpFill = new THREE.Mesh(
+                new THREE.PlaneGeometry(1.74 * scale, 0.19 * scale),
+                new THREE.MeshBasicMaterial({ color: 0x06d6a0, side: THREE.DoubleSide })
+            );
+            hpFill.position.set(0, 3.4 * scale, 0.02);
+            group.add(hpFill);
+
+            group.position.set(x, 0, z);
+            scene.add(group);
+
+            enemies.push({
+                mesh: group,
+                hpBar: hpFill,
+                x,
+                z,
+                hp,
+                maxHp: hp,
+                dmg,
+                isBoss,
+                radius: 1.15 * scale,
+                speed: isBoss ? 6.4 : (6.5 + Math.random() * 2.4),
+                attackCd: 0,
+                stunTimer: 0
+            });
+        }
+
+        function spawnCoinDrop(x, z, value) {
+            const coinMesh = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.55, 0),
+                new THREE.MeshBasicMaterial({ color: 0xffd166 })
+            );
+            coinMesh.position.set(x, 1.0, z);
+            scene.add(coinMesh);
+            pickups.push({ mesh: coinMesh, x, z, value });
+        }
+
+        function firePlasmaProjectile(x, z, angle) {
+            const projMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(0.48, 12, 12),
+                new THREE.MeshBasicMaterial({ color: 0x00f5d4 })
+            );
+            projMesh.position.set(x, 1.4, z);
+            scene.add(projMesh);
+
+            projectiles.push({
+                mesh: projMesh,
+                x,
+                z,
+                vx: Math.sin(angle) * 38,
+                vz: Math.cos(angle) * 38,
+                dmg: playerState.rangedDmg,
+                life: 1.8
+            });
+        }
+
+        function spawnParticles(x, y, z, colorHex, count = 7, speedMult = 1) {
+            for (let i = 0; i < count; i++) {
+                const pMesh = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.32, 0.32, 0.32),
+                    new THREE.MeshBasicMaterial({ color: colorHex })
+                );
+                pMesh.position.set(x, y, z);
+                scene.add(pMesh);
+                particles.push({
+                    mesh: pMesh,
+                    vx: (Math.random() - 0.5) * 14 * speedMult,
+                    vy: (5 + Math.random() * 8) * speedMult,
+                    vz: (Math.random() - 0.5) * 14 * speedMult,
+                    life: 0.65
+                });
+            }
+        }
+
+        // ==========================================
+        // 8. NUMERE PLUTITOARE 3D -> 2D
+        // ==========================================
+        const floatingLayer = document.getElementById("floating-layer");
+
+        function showFloatingText(worldX, worldY, worldZ, text, color = "#ffd166") {
+            const vec = new THREE.Vector3(worldX, worldY, worldZ);
+            vec.project(camera);
+            const sx = (vec.x * 0.5 + 0.5) * window.innerWidth;
+            const sy = (-(vec.y * 0.5) + 0.5) * window.innerHeight;
+            if (sx < 0 || sx > window.innerWidth || sy < 0 || sy > window.innerHeight) return;
+
+            const el = document.createElement("div");
+            el.className = "dmg-float";
+            el.textContent = text;
+            el.style.left = `${sx}px`;
+            el.style.top = `${sy}px`;
+            el.style.color = color;
+            floatingLayer.appendChild(el);
+            setTimeout(() => el.remove(), 900);
+        }
+
+        // ==========================================
+        // 9. NIVELURI, VALURI ȘI SURPRIZA CLAUDIEI
+        // ==========================================
+        const bossHud = document.getElementById("boss-hud");
+        const bossNameEl = document.getElementById("boss-name");
+        const bossBarFill = document.getElementById("boss-bar-fill");
+        const birthdayBanner = document.getElementById("birthday-banner");
+
+        function clearEntities() {
+            enemies.forEach(e => scene.remove(e.mesh));
+            enemies = [];
+            projectiles.forEach(p => scene.remove(p.mesh));
+            projectiles = [];
+            pickups.forEach(c => scene.remove(c.mesh));
+            pickups = [];
+        }
+
+        function loadLevel(idx) {
+            gameState.celebrating = false;
+            cakeGroup.visible = false;
+            birthdayBanner.style.display = "none";
+
+            if (idx >= LEVELS_DATA.length) {
+                triggerClaudiaBirthdaySurprise();
+                return;
+            }
+
+            gameState.levelIdx = idx;
+            gameState.wave = 1;
+            gameState.bossActive = false;
+
+            if (idx + 1 > saveData.unlockedLevel) {
+                saveData.unlockedLevel = idx + 1;
+                persistSave();
+            }
+
+            const lvl = LEVELS_DATA[idx];
+            scene.background = new THREE.Color(lvl.skyColor);
+            scene.fog = new THREE.FogExp2(lvl.fogColor, 0.01);
+            groundMat.color.setHex(lvl.groundColor);
+            borderMat.color.setHex(lvl.accentColor);
+            buildArenaDecor(lvl.accentColor);
+
+            applyUpgradesToPlayer();
+            playerState.x = 0;
+            playerState.z = 0;
+            playerState.hp = playerState.maxHp;
+            playerState.energy = playerState.maxEnergy;
+            stitchRig.mesh.position.set(0, 0, 0);
+
+            clearEntities();
+            bossHud.style.display = "none";
+            spawnWave();
+        }
+
+        function spawnWave() {
+            const lvl = LEVELS_DATA[gameState.levelIdx];
+            if (gameState.wave <= lvl.waves) {
+                gameState.bossActive = false;
+                bossHud.style.display = "none";
+                for (let i = 0; i < lvl.enemiesPerWave; i++) {
+                    const ang = Math.random() * Math.PI * 2;
+                    const dist = 18 + Math.random() * 24;
+                    const ex = Math.max(-42, Math.min(42, playerState.x + Math.cos(ang) * dist));
+                    const ez = Math.max(-42, Math.min(42, playerState.z + Math.sin(ang) * dist));
+                    spawnEnemy(ex, ez, lvl.enemyHp, lvl.enemyDmg, false);
+                }
+            } else {
+                gameState.bossActive = true;
+                bossHud.style.display = "block";
+                bossNameEl.textContent = `BOSS: ${lvl.bossName}`;
+                bossBarFill.style.width = "100%";
+                spawnEnemy(0, -24, lvl.bossHp, Math.round(lvl.enemyDmg * 1.45), true);
+            }
+            updateHUD();
+        }
+
+        function launchFireworksBurst() {
+            const colors = [0xff0054, 0xffd166, 0x00f5d4, 0x4cc9f0, 0xf72585, 0x80ffdb];
+            for (let b = 0; b < 6; b++) {
+                const fx = (Math.random() - 0.5) * 34;
+                const fy = 10 + Math.random() * 12;
+                const fz = -8 + (Math.random() - 0.5) * 24;
+                const col = colors[b % colors.length];
+                spawnParticles(fx, fy, fz, col, 18, 1.5);
+            }
+        }
+
+        function triggerClaudiaBirthdaySurprise() {
+            gameState.celebrating = true;
+            bossHud.style.display = "none";
+            clearEntities();
+
+            scene.background = new THREE.Color(0x240046);
+            scene.fog = new THREE.FogExp2(0x3c096c, 0.008);
+            groundMat.color.setHex(0x7209b7);
+            borderMat.color.setHex(0xffd166);
+            buildArenaDecor(0xffd166);
+
+            // Afișăm tortul aniversar 3D în centrul arenei și pe Stitch lângă el
+            cakeGroup.visible = true;
+            playerState.x = 0;
+            playerState.z = 2;
+            playerState.angle = Math.PI; // Stitch privește spre tort / artificii
+            playerState.hp = playerState.maxHp;
+            playerState.energy = playerState.maxEnergy;
+
+            birthdayBanner.style.display = "block";
+            document.getElementById("level-title").textContent = "🎂 LA MULȚI ANI, CLAUDIA! 🎉";
+            document.getElementById("wave-info").textContent = "Misiune Completă! Toate cele 10 niveluri terminate!";
+
+            playSfx("birthday");
+            launchFireworksBurst();
+        }
+
+        // ==========================================
+        // 10. JOYSTICK ANALOGIC & CELE 3 BUTOANE
+        // ==========================================
+        const joyZone = document.getElementById("joystick-zone");
+        const joyKnob = document.getElementById("joystick-knob");
+        let joyInput = { x: 0, y: 0 };
+        let joyTouchId = null;
+
+        function handleJoystickMove(clientX, clientY) {
+            const rect = joyZone.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            const maxRadius = rect.width / 2 - 20;
+
+            let dx = clientX - centerX;
+            let dy = clientY - centerY;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist > maxRadius) {
+                dx = (dx / dist) * maxRadius;
+                dy = (dy / dist) * maxRadius;
+            }
+
+            joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+            joyInput.x = dx / maxRadius;
+            joyInput.y = dy / maxRadius;
+        }
+
+        function resetJoystick() {
+            joyTouchId = null;
+            joyInput.x = 0;
+            joyInput.y = 0;
+            joyKnob.style.transform = `translate(0px, 0px)`;
+        }
+
+        joyZone.addEventListener("touchstart", (e) => {
+            e.preventDefault();
+            ensureAudio();
+            if (joyTouchId === null && e.changedTouches.length > 0) {
+                const t = e.changedTouches[0];
+                joyTouchId = t.identifier;
+                handleJoystickMove(t.clientX, t.clientY);
+            }
+        }, { passive: false });
+
+        joyZone.addEventListener("touchmove", (e) => {
+            e.preventDefault();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                if (e.changedTouches[i].identifier === joyTouchId) {
+                    handleJoystickMove(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+                    break;
+                }
+            }
+        }, { passive: false });
+
+        joyZone.addEventListener("touchend", (e) => {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                if (e.changedTouches[i].identifier === joyTouchId) {
+                    resetJoystick();
+                    break;
+                }
+            }
+        });
+        joyZone.addEventListener("touchcancel", resetJoystick);
+
+        // Suport Mouse & Tastatură pentru desktop
+        let mouseDownJoy = false;
+        joyZone.addEventListener("mousedown", (e) => {
+            ensureAudio();
+            mouseDownJoy = true;
+            handleJoystickMove(e.clientX, e.clientY);
+        });
+        window.addEventListener("mousemove", (e) => {
+            if (mouseDownJoy) handleJoystickMove(e.clientX, e.clientY);
+        });
+        window.addEventListener("mouseup", () => {
+            if (mouseDownJoy) {
+                mouseDownJoy = false;
+                resetJoystick();
+            }
+        });
+
+        const keysPressed = {};
+        window.addEventListener("keydown", (e) => {
+            keysPressed[e.code] = true;
+            if (e.code === "Space") triggerLovire();
+            if (e.code === "KeyE") triggerTragere();
+            if (e.code === "KeyQ") triggerPutere();
+        });
+        window.addEventListener("keyup", (e) => {
+            keysPressed[e.code] = false;
+        });
+
+        // Acțiunea 1: LOVIRE (Melee)
+        function triggerLovire() {
+            if (!gameState.running || playerState.meleeCd > 0) return;
+            ensureAudio();
+            playSfx("lovire");
+            playerState.meleeCd = 0.38;
+            playerState.slashTimer = 0.25;
+            stitchRig.slashMesh.material.opacity = 0.85;
+
+            enemies.forEach(e => {
+                const dist = Math.hypot(e.x - playerState.x, e.z - playerState.z);
+                if (dist <= e.radius + 4.1) {
+                    e.hp -= playerState.meleeDmg;
+                    playSfx("hit");
+                    spawnParticles(e.x, 1.5, e.z, 0xff9f1c, 6);
+                    showFloatingText(e.x, 3.2, e.z, `-${playerState.meleeDmg}`, "#ff9f1c");
+                }
+            });
+        }
+
+        // Acțiunea 2: TRAGERE (Ranged)
+        function triggerTragere() {
+            if (!gameState.running || playerState.rangedCd > 0 || playerState.energy < 15) return;
+            ensureAudio();
+            playSfx("tragere");
+            playerState.energy -= 15;
+            playerState.rangedCd = 0.3;
+
+            const sx = playerState.x + Math.sin(playerState.angle) * 1.4;
+            const sz = playerState.z + Math.cos(playerState.angle) * 1.4;
+            firePlasmaProjectile(sx, sz, playerState.angle);
+        }
+
+        // Acțiunea 3: PUTERE (Ultimate Electric Shockwave)
+        function triggerPutere() {
+            if (!gameState.running || playerState.powerCd > 0 || playerState.energy < 45) return;
+            ensureAudio();
+            playSfx("putere");
+            playerState.energy -= 45;
+            playerState.powerCd = 1.2;
+            playerState.novaTimer = 0.45;
+            stitchRig.novaMesh.material.opacity = 0.95;
+            stitchRig.novaMesh.scale.set(0.2, 0.2, 0.2);
+
+            spawnParticles(playerState.x, 1.2, playerState.z, 0xf72585, 16, 1.3);
+
+            enemies.forEach(e => {
+                const dist = Math.hypot(e.x - playerState.x, e.z - playerState.z);
+                if (dist <= e.radius + 11.5) {
+                    e.hp -= playerState.powerDmg;
+                    e.stunTimer = 1.6; // Amețește inamicii 1.6 secunde
+                    spawnParticles(e.x, 2.0, e.z, 0x00f5d4, 8);
+                    showFloatingText(e.x, 3.8, e.z, `⚡ -${playerState.powerDmg}!`, "#f72585");
+                }
+            });
+        }
+
+        document.getElementById("btn-lovire").addEventListener("touchstart", (e) => { e.preventDefault(); triggerLovire(); }, { passive: false });
+        document.getElementById("btn-lovire").addEventListener("click", triggerLovire);
+
+        document.getElementById("btn-tragere").addEventListener("touchstart", (e) => { e.preventDefault(); triggerTragere(); }, { passive: false });
+        document.getElementById("btn-tragere").addEventListener("click", triggerTragere);
+
+        document.getElementById("btn-putere").addEventListener("touchstart", (e) => { e.preventDefault(); triggerPutere(); }, { passive: false });
+        document.getElementById("btn-putere").addEventListener("click", triggerPutere);
+
+        // ==========================================
+        // 11. HUD, MAGAZIN UPGRADE & SELECTOR NIVELURI
+        // ==========================================
+        const hpFillEl = document.getElementById("hp-fill");
+        const hpTextEl = document.getElementById("hp-text");
+        const enFillEl = document.getElementById("en-fill");
+        const enTextEl = document.getElementById("en-text");
+        const coinsTxtEl = document.getElementById("coins-txt");
+        const levelTitleEl = document.getElementById("level-title");
+        const waveInfoEl = document.getElementById("wave-info");
+
+        function updateHUD() {
+            const hpPct = Math.max(0, (playerState.hp / playerState.maxHp) * 100);
+            hpFillEl.style.width = `${hpPct}%`;
+            hpTextEl.textContent = `${Math.ceil(playerState.hp)} / ${playerState.maxHp}`;
+
+            const enPct = Math.max(0, (playerState.energy / playerState.maxEnergy) * 100);
+            enFillEl.style.width = `${enPct}%`;
+            enTextEl.textContent = `${Math.floor(playerState.energy)} / ${playerState.maxEnergy}`;
+
+            coinsTxtEl.textContent = `💎 ${saveData.coins}`;
+
+            if (!gameState.celebrating) {
+                const lvl = LEVELS_DATA[gameState.levelIdx];
+                levelTitleEl.textContent = `Nivel ${lvl.level}: ${lvl.name}`;
+                if (gameState.bossActive) {
+                    waveInfoEl.textContent = `🔥 LUPTĂ CU BOSS-UL!`;
+                } else {
+                    waveInfoEl.textContent = `Valul ${gameState.wave} / ${lvl.waves} • Inamici: ${enemies.length}`;
+                }
+            }
+        }
+
+        const mainModal = document.getElementById("main-modal");
+        const upgradesSection = document.getElementById("upgrades-section");
+        const levelsGrid = document.getElementById("levels-grid");
+
+        function renderUpgradesGrid() {
+            document.getElementById("modal-coins-display").textContent = `💎 ${saveData.coins}`;
+            const grid = document.getElementById("upgrades-grid");
+            grid.innerHTML = "";
+
+            const items = [
+                { key: "hp", name: "❤️ Viață Maximă", val: `${playerState.maxHp} HP`, cost: saveData.upgrades.hp * 40 },
+                { key: "energy", name: "🔋 Energie Maximă", val: `${playerState.maxEnergy} EN`, cost: saveData.upgrades.energy * 40 },
+                { key: "melee", name: "🐾 Putere Lovire", val: `${playerState.meleeDmg} DMG`, cost: saveData.upgrades.melee * 45 },
+                { key: "ranged", name: "🔫 Blaster Plasmă", val: `${playerState.rangedDmg} DMG`, cost: saveData.upgrades.ranged * 45 },
+                { key: "power", name: "⚡ Putere Specială", val: `${playerState.powerDmg} DMG`, cost: saveData.upgrades.power * 60 }
+            ];
+
+            items.forEach(item => {
+                const lvl = saveData.upgrades[item.key];
+                const card = document.createElement("div");
+                card.className = "upg-card";
+                card.innerHTML = `
+                    <div>
+                        <div class="upg-title">${item.name} (Nv. ${lvl})</div>
+                        <div class="upg-stat">Actual: <b>${item.val}</b></div>
+                    </div>
+                    <button class="upg-buy-btn" ${saveData.coins < item.cost ? "disabled" : ""}>
+                        Îmbunătățește (💎 ${item.cost})
+                    </button>
+                `;
+                card.querySelector("button").onclick = () => {
+                    if (saveData.coins >= item.cost) {
+                        saveData.coins -= item.cost;
+                        saveData.upgrades[item.key]++;
+                        applyUpgradesToPlayer();
+                        playerState.hp = playerState.maxHp;
+                        playerState.energy = playerState.maxEnergy;
+                        persistSave();
+                        playSfx("upgrade");
+                        renderUpgradesGrid();
+                        updateHUD();
+                    }
+                };
+                grid.appendChild(card);
+            });
+        }
+
+        function renderLevelsGrid() {
+            levelsGrid.innerHTML = "";
+            LEVELS_DATA.forEach((lvl, idx) => {
+                const isUnlocked = (idx + 1) <= saveData.unlockedLevel;
+                const card = document.createElement("div");
+                card.className = "lvl-card" + (idx === gameState.levelIdx ? " active-lvl" : "");
+                card.innerHTML = `
+                    <div class="lvl-num">NIVELUL ${lvl.level} ${isUnlocked ? "✅" : "🔒"}</div>
+                    <div class="lvl-name">${lvl.name}</div>
+                    <div class="lvl-meta">${lvl.waves} Valuri • Boss: ${lvl.bossName}</div>
+                `;
+                card.onclick = () => {
+                    mainModal.style.display = "none";
+                    gameState.running = true;
+                    loadLevel(idx);
+                };
+                levelsGrid.appendChild(card);
+            });
+        }
+
+        function openModalView(title, desc, tab = "none") {
+            gameState.running = false;
+            document.getElementById("modal-heading").textContent = title;
+            document.getElementById("modal-subtext").innerHTML = desc;
+
+            upgradesSection.style.display = (tab === "upgrades") ? "block" : "none";
+            levelsGrid.style.display = (tab === "levels") ? "grid" : "none";
+
+            if (tab === "upgrades") renderUpgradesGrid();
+            if (tab === "levels") renderLevelsGrid();
+
+            mainModal.style.display = "flex";
+        }
+
+        document.getElementById("btn-play-resume").onclick = () => {
+            ensureAudio();
+            mainModal.style.display = "none";
+            if (!gameState.running && enemies.length === 0 && !gameState.celebrating) {
+                loadLevel(gameState.levelIdx);
+            }
+            gameState.running = true;
+        };
+
+        document.getElementById("btn-tab-upgrades").onclick = () => {
+            upgradesSection.style.display = "block";
+            levelsGrid.style.display = "none";
+            renderUpgradesGrid();
+        };
+
+        document.getElementById("btn-tab-levels").onclick = () => {
+            upgradesSection.style.display = "none";
+            levelsGrid.style.display = "grid";
+            renderLevelsGrid();
+        };
+
+        document.getElementById("btn-upgrade-open").onclick = () => {
+            openModalView("⬆️ ÎMBUNĂTĂȚIRI STITCH", "Folosește cristalele adunate în luptă pentru a-l face pe Stitch mai puternic!", "upgrades");
+        };
+
+        document.getElementById("btn-levels-open").onclick = () => {
+            openModalView("🗺️ CELE 10 NIVELURI", "Alege nivelul în care vrei să lupți sau sari direct la surpriza finală:", "levels");
+        };
+
+        document.getElementById("btn-sound").onclick = (e) => {
+            soundEnabled = !soundEnabled;
+            e.target.textContent = soundEnabled ? "🔊" : "🔇";
+        };
+
+        document.getElementById("btn-replay-celebration").onclick = () => {
+            playSfx("birthday");
+            launchFireworksBurst();
+        };
+
+        document.getElementById("btn-restart-all").onclick = () => {
+            loadLevel(0);
+            gameState.running = true;
+        };
+
+        // ==========================================
+        // 12. LOOP-UL PRINCIPAL DE JOC (60 FPS)
+        // ==========================================
+        const clock = new THREE.Clock();
+        let animTime = 0;
+        let fireworkTimer = 0;
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            animTime += dt;
+
+            // Animație tort & artificii la finalul Nivelului 10
+            if (gameState.celebrating) {
+                cakeGroup.rotation.y += 0.6 * dt;
+                fireworkTimer -= dt;
+                if (fireworkTimer <= 0) {
+                    launchFireworksBurst();
+                    fireworkTimer = 2.4;
+                }
+            }
+
+            if (gameState.running) {
+                if (playerState.meleeCd > 0) playerState.meleeCd -= dt;
+                if (playerState.rangedCd > 0) playerState.rangedCd -= dt;
+                if (playerState.powerCd > 0) playerState.powerCd -= dt;
+
+                if (playerState.energy < playerState.maxEnergy) {
+                    playerState.energy = Math.min(playerState.maxEnergy, playerState.energy + 15 * dt);
+                }
+
+                // Efect LOVIRE
+                if (playerState.slashTimer > 0) {
+                    playerState.slashTimer -= dt;
+                    stitchRig.slashMesh.rotation.z += 20 * dt;
+                    stitchRig.slashMesh.material.opacity = Math.max(0, playerState.slashTimer * 3.4);
+                }
+
+                // Efect PUTERE
+                if (playerState.novaTimer > 0) {
+                    playerState.novaTimer -= dt;
+                    const s = 0.2 + (0.45 - playerState.novaTimer) * 2.2;
+                    stitchRig.novaMesh.scale.set(s, s, s);
+                    stitchRig.novaMesh.material.opacity = Math.max(0, playerState.novaTimer * 2.1);
+                }
+
+                // Mișcare din Joystick + Tastatură
+                let moveX = joyInput.x;
+                let moveY = joyInput.y;
+                if (keysPressed["KeyA"] || keysPressed["ArrowLeft"]) moveX -= 1;
+                if (keysPressed["KeyD"] || keysPressed["ArrowRight"]) moveX += 1;
+                if (keysPressed["KeyW"] || keysPressed["ArrowUp"]) moveY -= 1;
+                if (keysPressed["KeyS"] || keysPressed["ArrowDown"]) moveY += 1;
+
+                const mag = Math.hypot(moveX, moveY);
+                if (mag > 0.08) {
+                    const normX = moveX / Math.max(1, mag);
+                    const normZ = moveY / Math.max(1, mag);
+
+                    playerState.x += normX * playerState.speed * dt;
+                    playerState.z += normZ * playerState.speed * dt;
+
+                    const distCenter = Math.hypot(playerState.x, playerState.z);
+                    if (distCenter > arenaRadius - 2) {
+                        playerState.x = (playerState.x / distCenter) * (arenaRadius - 2);
+                        playerState.z = (playerState.z / distCenter) * (arenaRadius - 2);
+                    }
+
+                    playerState.angle = Math.atan2(normX, normZ);
+
+                    stitchRig.legL.position.y = 0.35 + Math.max(0, Math.sin(animTime * 16) * 0.25);
+                    stitchRig.legR.position.y = 0.35 + Math.max(0, -Math.sin(animTime * 16) * 0.25);
+                    stitchRig.earL.rotation.z = 0.48 + Math.sin(animTime * 14) * 0.1;
+                    stitchRig.earR.rotation.z = -0.48 - Math.sin(animTime * 14) * 0.1;
+                } else {
+                    stitchRig.legL.position.y = 0.35;
+                    stitchRig.legR.position.y = 0.35;
+                    stitchRig.earL.rotation.z = 0.48 + Math.sin(animTime * 3) * 0.04;
+                    stitchRig.earR.rotation.z = -0.48 - Math.sin(animTime * 3) * 0.04;
+                }
+
+                stitchRig.mesh.position.set(playerState.x, 0, playerState.z);
+                stitchRig.mesh.rotation.y = playerState.angle;
+
+                // Actualizare Proiectile TRAGERE
+                for (let i = projectiles.length - 1; i >= 0; i--) {
+                    const p = projectiles[i];
+                    p.x += p.vx * dt;
+                    p.z += p.vz * dt;
+                    p.life -= dt;
+                    p.mesh.position.set(p.x, 1.4, p.z);
+
+                    let hit = false;
+                    for (let j = 0; j < enemies.length; j++) {
+                        const e = enemies[j];
+                        if (Math.hypot(p.x - e.x, p.z - e.z) < e.radius + 0.65) {
+                            e.hp -= p.dmg;
+                            playSfx("hit");
+                            spawnParticles(e.x, 1.5, e.z, 0x00f5d4, 5);
+                            showFloatingText(e.x, 3.2, e.z, `-${p.dmg}`, "#4cc9f0");
+                            hit = true;
+                            break;
+                        }
+                    }
+
+                    if (hit || p.life <= 0 || Math.hypot(p.x, p.z) > arenaRadius) {
+                        scene.remove(p.mesh);
+                        projectiles.splice(i, 1);
+                    }
+                }
+
+                // Actualizare Cristale Recompensă
+                for (let i = pickups.length - 1; i >= 0; i--) {
+                    const c = pickups[i];
+                    c.mesh.rotation.y += 3 * dt;
+                    c.mesh.position.y = 1.0 + Math.sin(animTime * 5 + i) * 0.2;
+
+                    if (Math.hypot(c.x - playerState.x, c.z - playerState.z) < 2.6) {
+                        saveData.coins += c.value;
+                        persistSave();
+                        playSfx("coin");
+                        showFloatingText(c.x, 2.2, c.z, `+${c.value} 💎`, "#ffd166");
+                        scene.remove(c.mesh);
+                        pickups.splice(i, 1);
+                    }
+                }
+
+                // Actualizare Inamici
+                for (let i = enemies.length - 1; i >= 0; i--) {
+                    const e = enemies[i];
+                    if (e.hp <= 0) {
+                        const dropVal = e.isBoss ? 120 : 12;
+                        spawnCoinDrop(e.x, e.z, dropVal);
+                        playerState.hp = Math.min(playerState.maxHp, playerState.hp + (e.isBoss ? 100 : 15));
+                        spawnParticles(e.x, 1.5, e.z, 0xffd166, 10);
+                        scene.remove(e.mesh);
+                        enemies.splice(i, 1);
+                        continue;
+                    }
+
+                    e.hpBar.scale.x = Math.max(0.01, e.hp / e.maxHp);
+                    if (e.isBoss) {
+                        bossBarFill.style.width = `${Math.max(0, (e.hp / e.maxHp) * 100)}%`;
+                    }
+
+                    if (e.stunTimer > 0) {
+                        e.stunTimer -= dt;
+                        continue;
+                    }
+
+                    const dx = playerState.x - e.x;
+                    const dz = playerState.z - e.z;
+                    const dist = Math.hypot(dx, dz);
+
+                    if (dist > 0.05) {
+                        e.mesh.rotation.y = Math.atan2(dx, dz);
+                    }
+
+                    if (e.attackCd > 0) e.attackCd -= dt;
+
+                    const stopDist = e.radius + 1.3;
+                    if (dist > stopDist) {
+                        e.x += (dx / dist) * e.speed * dt;
+                        e.z += (dz / dist) * e.speed * dt;
+                        e.mesh.position.set(e.x, Math.abs(Math.sin(animTime * 10 + i)) * 0.2, e.z);
+                    } else if (e.attackCd <= 0) {
+                        playerState.hp -= e.dmg;
+                        e.attackCd = e.isBoss ? 1.1 : 1.45;
+                        playSfx("hit");
+                        showFloatingText(playerState.x, 3.0, playerState.z, `-${e.dmg}`, "#ff2a5f");
+                    }
+                }
+
+                // Progres Val / Nivel
+                if (enemies.length === 0 && !gameState.celebrating) {
+                    if (!gameState.bossActive) {
+                        gameState.wave++;
+                        spawnWave();
+                    } else {
+                        loadLevel(gameState.levelIdx + 1);
+                    }
+                }
+
+                // Verificare Game Over
+                if (playerState.hp <= 0) {
+                    playerState.hp = 0;
+                    updateHUD();
+                    openModalView(
+                        "💥 STITCH A FOST ÎNVINS!",
+                        `Ai ajuns la <b>Nivelul ${LEVELS_DATA[gameState.levelIdx].level}</b>. Poți face upgrade-uri sau poți reîncerca nivelul!`,
+                        "upgrades"
+                    );
+                    enemies = [];
+                }
+
+                updateHUD();
+            }
+
+            // Actualizare Particule
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const pt = particles[i];
+                pt.mesh.position.x += pt.vx * dt;
+                pt.mesh.position.y += pt.vy * dt;
+                pt.mesh.position.z += pt.vz * dt;
+                pt.vy -= 18 * dt;
+                pt.life -= dt;
+                if (pt.life <= 0) {
+                    scene.remove(pt.mesh);
+                    particles.splice(i, 1);
+                }
+            }
+
+            // Cameră Third-Person lină în spatele lui Stitch
+            const targetCamX = playerState.x;
+            const targetCamY = 9.8;
+            const targetCamZ = playerState.z + 15.0;
+
+            camera.position.x += (targetCamX - camera.position.x) * 8 * dt;
+            camera.position.y += (targetCamY - camera.position.y) * 8 * dt;
+            camera.position.z += (targetCamZ - camera.position.z) * 8 * dt;
+            camera.lookAt(playerState.x, 1.9, playerState.z - 2.2);
+
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener("resize", () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        window.onload = () => {
+            updateHUD();
+            animate();
+        };
+    </script>
+</body>
+</html>
